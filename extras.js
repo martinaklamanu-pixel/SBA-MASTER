@@ -1,0 +1,11 @@
+const baseCard=card,set3=V.Settings,rep3=V.Reports;
+card=(x,n)=>{const s=D.school,r=(D.rec||{})[tkey(x.l.id)]||{},alt=s.layout==='Colour';
+ let h=baseCard(x,n).replace('</h1>',`</h1>${s.motto?`<i>${esc(s.motto)}</i><br>`:''}`).replace('<div class="hd sg">',`<p><b>Headteacher's remarks:</b> ${esc(r.head||s.headRemark||'')}</p><div class="hd sg">`);
+ if(alt)h=h.replace('class="card"','class="card alt"').replace('</section>','<style>.alt,.alt *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.card.alt>.hd:first-child{background:#0b2a5b;color:#fff;padding:10px}.card.alt>.hd h1{color:#fff}.alt th{background:#0b2a5b;color:#fff}.alt tr:nth-child(odd) td{background:#e8eefb}</style></section>');
+ return h};
+V.Settings=()=>{set3();if(!user.admin)return;const s=D.school;
+ $('#m').insertAdjacentHTML('afterbegin',`<h2>Report card style</h2>${F('motto','School motto',s.motto||'')}${F('headRemark',"Headteacher's usual remark",s.headRemark||'')}<label>Report layout</label>${sel('layout',['Classic','Colour'],s.layout||'Classic')}`);
+ ['motto','headRemark','layout'].forEach(k=>$('#'+k).onchange=e=>{s[k]=e.target.value;save()})};
+V.Reports=()=>{rep3();$('#ed').insertAdjacentHTML('afterend',F('head',"Headteacher's remarks for this learner (empty = usual remark)"));
+ const R=results(cls,D.school.term),rec=()=>{const x=R[$('#who').value];return x&&(D.rec[tkey(x.l.id)]||={})},show=()=>$('#head').value=rec()?.head||'';
+ $('#who').addEventListener('change',show);show();$('#head').oninput=e=>{const r=rec();if(r){r.head=e.target.value;save()}}};
