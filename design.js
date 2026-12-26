@@ -1,0 +1,17 @@
+const plainCard=card;
+card=(x,n)=>plainCard(x,n).replace('class="card','class="card nice').replace('</section>',`<style>
+.nice,.nice *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.card.nice{font:13px sans-serif;border:6px double #0b2a5b;border-radius:10px;padding:16px;min-height:1010px;display:flex;flex-direction:column;background:#fff;color:#08152e}
+.nice>.hd:first-child{border:2px solid #0b2a5b;border-bottom:6px solid #c9a227;border-radius:8px;padding:10px;background:#eef3fc}
+.nice>.hd:first-child>div{flex:1}.nice h1{font-size:22px;letter-spacing:.5px}
+.nice .lg{height:84px;width:84px;object-fit:contain;border:2px solid #0b2a5b;border-radius:8px;background:#fff;padding:2px}
+.nice>p{border:1.5px solid #0b2a5b;border-left:7px solid #0b2a5b;border-radius:6px;padding:8px 10px;margin:10px 0 0;line-height:1.7}
+.nice table{width:100%;border-collapse:collapse;margin-top:10px;border:2px solid #0b2a5b}
+.nice td,.nice th{border:1px solid #0b2a5b;padding:6px;text-align:center}
+.nice td:first-child,.nice th:first-child{text-align:left}
+.nice th{background:#0b2a5b;color:#fff}.nice tr:nth-child(odd) td{background:#eef3fc}
+.nice>.sg{margin-top:auto;padding-top:16px;gap:40px}
+.nice>.sg>div{flex:1;min-height:90px;border:1.5px dashed #0b2a5b;border-radius:8px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:6px}
+.nice>.sg br{display:none}
+.card.nice.alt>.hd:first-child{background:#0b2a5b}
+</style></section>`);
