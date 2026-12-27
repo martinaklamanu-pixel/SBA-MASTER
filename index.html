@@ -44,4 +44,4 @@ $('#bk').onclick=()=>{D.lastBackup=Date.now();save();const x=document.createElem
 $('#rs').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text());if(!n.school||!Array.isArray(n.learners))throw 0;if(confirm('Replace all data on this phone?')){D=n;save();login()}}catch{alert('That is not an SBA Master backup')}}}};
 const r=indexedDB.open('sba',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>{db=r.result;const g=db.transaction('k').objectStore('k').get('d');g.onsuccess=()=>{D=g.result||D;cls=D.classes.includes(cls)?cls:D.classes[0];login()}};
 navigator.serviceWorker?.register('sw.js');navigator.storage?.persist?.();
-</script><script src="reports.js"></script><script src="more.js"></script><script src="settings.js"></script><script src="extras.js"></script><script src="design.js"></script></body></html>
+</script><script src="reports.js"></script><script src="more.js"></script><script src="settings.js"></script><script src="extras.js"></script><script src="design.js"></script><script src="ui.js"></script></body></html>

@@ -15,3 +15,7 @@ card=(x,n)=>plainCard(x,n).replace('class="card','class="card nice').replace('</
 .nice>.sg br{display:none}
 .card.nice.alt>.hd:first-child{background:#0b2a5b}
 </style></section>`);
+document.head.insertAdjacentHTML('beforeend',`<style>@media print{.card.nice{min-height:0;padding:10px;font-size:12px;break-inside:avoid}.card.nice h1{font-size:19px}.card.nice .lg{height:66px;width:66px}.card.nice>p{margin-top:6px;padding:5px 8px;line-height:1.45}.card.nice table{margin-top:6px}.card.nice td,.card.nice th{padding:3px 5px}.card.nice>.sg{margin-top:8px;padding-top:0;break-inside:avoid}.card.nice>.sg>div{min-height:60px}}</style>`);
+const realPrint=window.print.bind(window);
+window.print=()=>{const p=document.getElementById('print');p.style.cssText='display:block;position:absolute;left:-9999px;width:700px';
+ p.querySelectorAll('.card').forEach(c=>{c.style.zoom='';c.style.minHeight='0';const h=c.offsetHeight;if(h>880)c.style.zoom=880/h});p.style.cssText='';realPrint()};
