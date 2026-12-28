@@ -24,3 +24,16 @@ card=(x,n)=>{const s=D.school,r=(D.rec||{})[tkey(x.l.id)]||{},days=(D.days||{})[
  const c=(l,v)=>`<div><b>${l}:</b> ${esc(v===''||v==null?'-':v)}</div>`;
  const info=`<div class="info">${c('NAME',x.l.name)}${c('NO. ON ROLL',n)}${c('VACATION DATE',s.vac)}${c('PROMOTED TO',r.promo)}${c('REOPENING DATE',s.reopen)}<div></div>${c('AGGREGATE',x.agg)}${c('CLASS POSITION',x.pos)}${c('RAW SCORE',x.raw??'Incomplete')}${c('ATTENDANCE',(r.present||'-')+' of '+(days||'-'))}</div>`;
  return niceCard(x,n).replace(/<p>[\s\S]*?<\/p>/,()=>info).replace('</section>','<style>.nice .info{display:grid;grid-template-columns:3fr 2fr;gap:6px 16px;margin-top:8px;padding:9px 10px;border:1.5px solid #0b2a5b;border-left:7px solid #0b2a5b;border-radius:6px;line-height:1.4}</style></section>')};
+const HEAD=[[600,'You are simply a genius. Keep it up!'],[500,'Incredible display of academic prowess. Keep it up!'],[450,'What a promising performance. Keep it up!'],[400,'Do not rest on your oars because you can go beyond the sky.'],[350,'Impressive performance, the sky can be your limit.'],[300,'Good work done, keep it up.'],[200,'There is the need for extra motivation to sit up.'],[150,'There is the need for increased parental support.'],[100,'Buck up in weaker subjects.'],[0,'There is a need to sit up.']];
+const headAuto=raw=>raw==null?'':HEAD.find(h=>raw>=h[0])[1];
+const TR=['Below average, you must work hard. There is a need for parental support.','You must sit up. There is a need for parental support.','Average performance, more room for improvement.','Well done but more room for improvement.','More room for improvement.','Good work done; keep improving.','Excellent, keep it up.','Incredible display of academic prowess. Keep it up!','Excellent performance. Keep working hard.'];
+const listCard=card,rep4=V.Reports,set4=V.Settings;
+card=(x,n)=>{const r=(D.rec||{})[tkey(x.l.id)]||{};
+ return listCard(x,n).replace(/(<b>Teacher's remarks:<\/b>)[^<]*/,(m,b)=>b+' '+esc(r.remark||'')).replace(/(<b>Headteacher's remarks:<\/b>)[^<]*/,(m,b)=>b+' '+esc(r.head||headAuto(x.raw)))};
+V.Reports=()=>{rep4();const R=results(cls,D.school.term);
+ const fix=()=>{const x=R[$('#who').value],old=$('#remark');if(!x||!old)return;const r=D.rec[tkey(x.l.id)]||={},v=r.remark||'';
+  old.outerHTML=`<select id="remark"><option value="">Choose a remark</option>${(v&&!TR.includes(v)?[v,...TR]:TR).map(t=>`<option ${t===v?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+  $('#remark').onchange=e=>{r.remark=e.target.value;save()};
+  const h=$('#head');h.previousElementSibling.textContent="Headteacher's remark (leave empty for the automatic one)";h.placeholder=headAuto(x.raw)};
+ $('#who').addEventListener('change',fix);fix()};
+V.Settings=()=>{set4();const h=$('#headRemark');if(h){h.previousElementSibling.remove();h.remove()}};
