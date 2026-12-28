@@ -37,3 +37,14 @@ V.Reports=()=>{rep4();const R=results(cls,D.school.term);
   const h=$('#head');h.previousElementSibling.textContent="Headteacher's remark (leave empty for the automatic one)";h.placeholder=headAuto(x.raw)};
  $('#who').addEventListener('change',fix);fix()};
 V.Settings=()=>{set4();const h=$('#headRemark');if(h){h.previousElementSibling.remove();h.remove()}};
+const CONDUCT={'Good conduct':['Respectful, honest and dependable','Shows excellent self-discipline','Generally obedient and cooperative','Honest and reliable','Neat and orderly in appearance and work'],
+'Improving':['Can be talkative during lessons','Is learning to wait for their turn','Needs to be more punctual in the mornings','Sometimes distracts others; improving','Cooperative when supervised','Needs to take more care with school property','Is learning to manage disagreements calmly','Follows rules better with encouragement','Should listen more when others are speaking'],
+'Needs attention':['Needs to show more respect for classmates','Must follow class rules more consistently','Needs to work on self-control in class']};
+const condCard=card,rep5=V.Reports;
+card=(x,n)=>condCard(x,n).replace(/(<b>(?:Conduct|Teacher's remarks|Headteacher's remarks):<\/b>) ([^<]*)/g,'$1 <b>$2</b>').replace('</section>','<style>.nice .info div{font-weight:700}.nice .info div:first-child{font-size:1.2em;text-transform:uppercase;color:#0b2a5b}.nice table:first-of-type td:nth-child(1),.nice table:first-of-type td:nth-child(4),.nice table:first-of-type td:nth-child(5),.nice table:last-of-type td{font-weight:700}</style></section>');
+V.Reports=()=>{rep5();const R=results(cls,D.school.term);
+ const fix=()=>{const x=R[$('#who').value],old=$('#conduct');if(!x||!old)return;const r=D.rec[tkey(x.l.id)]||={},v=r.conduct||'';
+  const opt=t=>`<option ${t===v?'selected':''}>${esc(t)}</option>`,known=Object.values(CONDUCT).flat();
+  old.outerHTML=`<select id="conduct"><option value="">Choose conduct</option>${v&&!known.includes(v)?opt(v):''}${Object.entries(CONDUCT).map(([g,a])=>`<optgroup label="${g}">${a.map(opt).join('')}</optgroup>`).join('')}</select>`;
+  $('#conduct').onchange=e=>{r.conduct=e.target.value;save()}};
+ $('#who').addEventListener('change',fix);fix()};
