@@ -19,3 +19,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>@media print{.card.nice{wid
 const realPrint=window.print.bind(window);
 window.print=()=>{const p=document.getElementById('print');p.style.cssText='display:block;position:absolute;left:-9999px;width:700px';
  p.querySelectorAll('.card').forEach(c=>{c.style.zoom='';c.style.minHeight='0';const h=c.scrollHeight;if(h>930)c.style.zoom=924/h});p.style.cssText='';realPrint()};
+const niceCard=card;
+card=(x,n)=>{const s=D.school,r=(D.rec||{})[tkey(x.l.id)]||{},days=(D.days||{})[D.school.year+'|'+D.school.term]||'';
+ const c=(l,v)=>`<div><b>${l}:</b> ${esc(v===''||v==null?'-':v)}</div>`;
+ const info=`<div class="info">${c('NAME',x.l.name)}${c('NO. ON ROLL',n)}${c('VACATION DATE',s.vac)}${c('PROMOTED TO',r.promo)}${c('REOPENING DATE',s.reopen)}<div></div>${c('AGGREGATE',x.agg)}${c('CLASS POSITION',x.pos)}${c('RAW SCORE',x.raw??'Incomplete')}${c('ATTENDANCE',(r.present||'-')+' of '+(days||'-'))}</div>`;
+ return niceCard(x,n).replace(/<p>[\s\S]*?<\/p>/,()=>info).replace('</section>','<style>.nice .info{display:grid;grid-template-columns:3fr 2fr;gap:6px 16px;margin-top:8px;padding:9px 10px;border:1.5px solid #0b2a5b;border-left:7px solid #0b2a5b;border-radius:6px;line-height:1.4}</style></section>')};
