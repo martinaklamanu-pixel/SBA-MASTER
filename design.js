@@ -48,3 +48,15 @@ V.Reports=()=>{rep5();const R=results(cls,D.school.term);
   old.outerHTML=`<select id="conduct"><option value="">Choose conduct</option>${v&&!known.includes(v)?opt(v):''}${Object.entries(CONDUCT).map(([g,a])=>`<optgroup label="${g}">${a.map(opt).join('')}</optgroup>`).join('')}</select>`;
   $('#conduct').onchange=e=>{r.conduct=e.target.value;save()}};
  $('#who').addEventListener('change',fix);fix()};
+const PICK={attitude:['Highly motivated and eager to learn','Works independently and with focus','Never gives up on a difficult task','Hardworking and attentive','Participates well in class','Takes corrections positively','Capable, but effort varies from day to day','Needs to complete homework more regularly','Easily distracted; needs to focus more','Capable of much more with steady effort'],
+interest:['Mathematics and puzzles','Reading storybooks','Science experiments','Football','Athletics and running','Ampe and playground games','Drawing and painting','Drumming and dancing','Debate and public speaking','Gardening']};
+const fullCard=card,rep6=V.Reports,set6=V.Settings,AREA=['circuit','district','region'],cap=k=>k[0].toUpperCase()+k.slice(1);
+card=(x,n)=>{const r=(D.rec||{})[tkey(x.l.id)]||{},s=D.school,area=AREA.filter(k=>s[k]).map(k=>cap(k)+': '+esc(s[k])).join(' · ');
+ return fullCard(x,n).replace('<br><b>Terminal Report',m=>(area?'<br>'+area:'')+m).replace(/<b>Conduct:<\/b> <b>[^<]*<\/b>/,m=>m+Object.keys(PICK).map(k=>`<br><b>${cap(k)}:</b> <b>${esc(r[k]||'')}</b>`).join(''))};
+V.Reports=()=>{rep6();const R=results(cls,D.school.term);$('#ed').insertAdjacentHTML('afterend','<div id="ai"></div>');
+ const fix=()=>{const x=R[$('#who').value];if(!x)return;const r=D.rec[tkey(x.l.id)]||={};
+  $('#ai').innerHTML=Object.entries(PICK).map(([k,a])=>`<label for="${k}">${cap(k)}</label><select id="${k}"><option value="">Choose ${k}</option>${a.map(t=>`<option ${t===r[k]?'selected':''}>${esc(t)}</option>`).join('')}</select>`).join('');
+  $('#ai').querySelectorAll('select').forEach(e=>e.onchange=()=>{r[e.id]=e.value;save()})};
+ $('#who').addEventListener('change',fix);fix()};
+V.Settings=()=>{set6();const at=$('#address');if(!at)return;at.insertAdjacentHTML('afterend',AREA.map(k=>F(k,cap(k),D.school[k]||'')).join(''));
+ AREA.forEach(k=>$('#'+k).onchange=e=>{D.school[k]=e.target.value;save()})};
