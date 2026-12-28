@@ -1,4 +1,4 @@
-const C='sba-v8',F=['./','index.html','reports.js','more.js','settings.js','extras.js','design.js','ui.js','manifest.json','icon192.png','icon512.png'];
+const C='sba-v9',F=['./','index.html','reports.js','more.js','settings.js','extras.js','design.js','ui.js','trackers.js','manifest.json','icon192.png','icon512.png'];
 self.oninstall=e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))))};
 self.onactivate=e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C).map(n=>caches.delete(n)))).then(()=>clients.claim()));
 self.onfetch=e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.location.origin))return;
