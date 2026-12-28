@@ -60,3 +60,11 @@ V.Reports=()=>{rep6();const R=results(cls,D.school.term);$('#ed').insertAdjacent
  $('#who').addEventListener('change',fix);fix()};
 V.Settings=()=>{set6();const at=$('#address');if(!at)return;at.insertAdjacentHTML('afterend',AREA.map(k=>F(k,cap(k),D.school[k]||'')).join(''));
  AREA.forEach(k=>$('#'+k).onchange=e=>{D.school[k]=e.target.value;save()})};
+const rep7=V.Reports;
+V.Reports=()=>{rep7();const R=results(cls,D.school.term);
+ $('#ai').insertAdjacentHTML('afterend','<p id="miss"></p>');
+ const check=()=>{const m=R.filter(x=>{const r=D.rec[tkey(x.l.id)]||{};return!r.attitude||!r.interest}).map(x=>x.l.name);$('#miss').textContent=m.length?`Attitude or Interest not yet chosen for ${m.length}: ${m.join(', ')}`:'Attitude and Interest chosen for every learner.'};
+ $('#ai').addEventListener('change',check);$('#who').addEventListener('change',check);check();
+ $('#sms').onclick=()=>{const x=R[$('#who').value];if(!x)return;const p=phone(x.l.phone);if(!p)return alert('No parent phone saved');if(!confirm(`Send ${x.l.name}'s results to the parent on ${p}?`))return;
+  const subs=x.rows.map(o=>`${o.s}: ${o.total??`CAT ${o.cat??'-'}, Exam ${o.exam??'-'}`}`).join('\n');
+  location.href=`sms:${p}?&body=`+encodeURIComponent(`${D.school.name}\n${x.l.name}, ${x.l.cls}, Term ${D.school.term}\n${subs}\nRaw score: ${x.raw??'incomplete'}\nAggregate: ${x.agg??'-'}\nPosition: ${x.pos} of ${R.length}\nReopening: ${D.school.reopen||'-'}`)}};
