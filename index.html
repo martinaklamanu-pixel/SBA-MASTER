@@ -7,7 +7,7 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0b2a5b}nav b
 table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #9fb0cc;padding:4px;text-align:left}td input{width:74px}
 .bad{border-color:#b00020;background:#ffe5e9}.miss{background:#fff3c4}.row{display:flex;gap:8px}img{height:48px}h2{color:#0b2a5b}
 #print{display:none}@media print{@page{size:A4;margin:10mm}body{padding:0;font-size:11px}header,nav,#m>:not(#print){display:none}main{padding:0;max-width:none}#print{display:block}.card{break-after:page}.card:last-child{break-after:auto}.card h1{font-size:18px;margin:0;color:#0b2a5b}.hd{display:flex;justify-content:space-between;align-items:center;text-align:center;gap:8px}.lg{height:70px}.sn,.st{height:45px}.sg{margin-top:12px}td,th{border:1px solid #0b2a5b;padding:3px}p{margin:8px 0}}
-</style></head><body><header id="h">SBA Master</header><main id="m"></main><nav id="n"></nav><script>
+</style></head><body><header id="h">SBA Master</header><main id="m"></main><nav id="n"></nav><script>window.onerror=(m,u,l)=>alert('App error: '+m+' (line '+l+')')</script><script>
 const $=s=>document.querySelector(s),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let D={school:{year:'2026/2027',term:'1'},set:{catMax:50,examMax:50,catW:50,examW:50},classes:['KG 1','KG 2','Basic 1','Basic 2','Basic 3','Basic 4','Basic 5','Basic 6','JHS 1','JHS 2','JHS 3'],subjects:['English Language','Mathematics','Science','Social Studies','RME','Computing','Creative Arts','Career Technology','Ghanaian Language','French'],teachers:[],learners:[],scores:{},admin:''},db,user,tab='Home',cls='JHS 1',sub='English Language';
 const save=()=>{const t=db.transaction('k','readwrite');t.objectStore('k').put(D,'d');t.onerror=()=>alert('Not saved. Free some phone space.')};
@@ -44,4 +44,310 @@ $('#bk').onclick=()=>{D.lastBackup=Date.now();save();const x=document.createElem
 $('#rs').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text());if(!n.school||!Array.isArray(n.learners))throw 0;if(confirm('Replace all data on this phone?')){D=n;save();login()}}catch{alert('That is not an SBA Master backup')}}}};
 const r=indexedDB.open('sba',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>{db=r.result;const g=db.transaction('k').objectStore('k').get('d');g.onsuccess=()=>{D=g.result||D;cls=D.classes.includes(cls)?cls:D.classes[0];login()}};
 navigator.serviceWorker?.register('sw.js');navigator.storage?.persist?.();
-</script><script src="reports.js"></script><script src="more.js"></script><script src="settings.js"></script><script src="extras.js"></script><script src="design.js"></script><script src="ui.js"></script><script src="trackers.js"></script><script src="lessons.js"></script></body></html>
+</script><script>const B0={grade:'80,70,60,55,50,45,40,35',level:'80,68,54,40'},LV=['Highly Proficient','Proficient','Approaching Proficiency','Developing','Emerging'];
+const bands=k=>(D.set[k]||B0[k]).split(',').map(Number);
+const gradeOf=t=>{const i=bands('grade').findIndex(m=>t>=m);return i<0?9:i+1};
+const levelOf=t=>{const i=bands('level').findIndex(m=>t>=m);return LV[i<0?4:i]};
+const rank=(all,v)=>v==null?'-':1+all.filter(x=>x!=null&&x>v).length;
+function results(c,term){
+ const L=D.learners.filter(l=>l.cls===c),k=(l,s)=>[D.school.year,term,l.id,s].join('|');
+ const subs=D.subjects.filter(s=>L.some(l=>{const o=D.scores[k(l,s)];return o&&(o.cat!=null||o.exam!=null)}));
+ const R=L.map(l=>{const rows=subs.map(s=>{const o=D.scores[k(l,s)]||{},S=D.set,full=o.cat!=null&&o.exam!=null;return{s,cat:o.cat,exam:o.exam,total:full?Math.round(o.cat/S.catMax*S.catW+o.exam/S.examMax*S.examW+1e-9):null}});
+  const done=rows.length&&rows.every(r=>r.total!=null),raw=done?rows.reduce((a,r)=>a+r.total,0):null;
+  const core=[/english/i,/math/i,/^(integrated )?science$/i,/social/i].map(x=>rows.find(r=>x.test(r.s)));
+  const other=rows.filter(r=>!core.includes(r)&&r.total!=null).map(r=>gradeOf(r.total)).sort((a,b)=>a-b);
+  const agg=core.every(r=>r&&r.total!=null)&&other.length>1?core.reduce((a,r)=>a+gradeOf(r.total),other[0]+other[1]):null;
+  return{l,rows,raw,agg}});
+ R.forEach(x=>{x.pos=rank(R.map(y=>y.raw),x.raw);x.rows.forEach((r,i)=>r.pos=rank(R.map(y=>y.rows[i].total),r.total))});
+ return R}
+const tkey=id=>[D.school.year,D.school.term,id].join('|');
+const suggest=x=>{if(x.raw==null)return'';const a=x.raw/x.rows.length;return a>=80?'Excellent work. Keep it up.':a>=68?'Very good performance. Aim even higher.':a>=54?'Good effort. More practice will help.':a>=40?'Fair. Needs to study more regularly.':'Needs close support at school and at home.'};
+function card(x,all){const s=D.school,r=(D.rec||{})[tkey(x.l.id)]||{},days=(D.days||{})[D.school.year+'|'+D.school.term]||'',img=(u,c)=>u?`<img class="${c}" src="${u}" alt="">`:'';
+ const fee=['arrears','next','levy'].map(f=>+r[f]||0),B=bands('grade'),I=bands('level');
+ const terms=['1','2','3'].map(t=>+t>+s.term?null:results(x.l.cls,t).find(y=>y.l.id===x.l.id));
+ return`<section class="card"><div class="hd">${img(s.logo,'lg')}<div><h1>${esc(s.name)}</h1>${esc(s.address)} ${esc(s.phone)}<br><b>Terminal Report: ${esc(x.l.cls)}, Term ${esc(s.term)}, ${esc(s.year)}</b></div>${img(x.l.photo,'lg')}</div>
+<p><b>Name:</b> ${esc(x.l.name)} &nbsp; <b>On roll:</b> ${all} &nbsp; <b>Position:</b> ${x.pos} &nbsp; <b>Aggregate:</b> ${x.agg??'-'} &nbsp; <b>Raw score:</b> ${x.raw??'Incomplete'}<br><b>Attendance:</b> ${esc(r.present??'-')} of ${esc(days||'-')} &nbsp; <b>Promotion:</b> ${esc(r.promo||'-')} &nbsp; <b>Vacation:</b> ${esc(s.vac||'-')} &nbsp; <b>Reopening:</b> ${esc(s.reopen||'-')}</p>
+<table><tr><th>Subject<th>CAT<th>Exam<th>Total<th>Grade<th>Position<th>Interpretation</tr>${x.rows.map(o=>`<tr><td>${esc(o.s)}<td>${o.cat??'-'}<td>${o.exam??'-'}<td>${o.total??'-'}<td>${o.total==null?'-':gradeOf(o.total)}<td>${o.pos}<td>${o.total==null?'Missing':levelOf(o.total)}</tr>`).join('')}</table>
+<p><b>Conduct:</b> ${esc(r.conduct)}<br><b>Teacher's remarks:</b> ${esc(r.remark??suggest(x))}</p>
+<table><tr><th><th>Term 1<th>Term 2<th>Term 3</tr><tr><td>Aggregate${terms.map(y=>`<td>${y?.agg??'-'}`).join('')}</tr><tr><td>Raw score${terms.map(y=>`<td>${y?.raw??'-'}`).join('')}</tr></table>
+<p><b>Grades:</b> ${B.map((m,i)=>`${i+1} = ${m}+`).join(', ')}, 9 = below ${B[7]}<br><b>Levels:</b> ${LV.map((n,i)=>`${n} ${i<4?I[i]+'+':'below '+I[3]}`).join(', ')}</p>
+<p><b>Fees (GH₵):</b> Arrears ${fee[0]}, Next term ${fee[1]}, Levies ${fee[2]}, <b>Total ${fee[0]+fee[1]+fee[2]}</b></p>
+<div class="hd sg"><div>${img(s.signature,'sn')}<br>Head's signature</div><div>${img(s.stamp,'st')}<br>Stamp</div></div></section>`}
+V.Reports=()=>{const R=results(cls,D.school.term),dk=D.school.year+'|'+D.school.term;D.rec||={};D.days||={};
+ $('#m').innerHTML=`${sel('Class',D.classes,cls)}<p>${R.filter(x=>x.raw==null).length} learners have missing scores.</p>${D.set.catW+D.set.examW!==100?'<p class="bad">CAT and Exam weights do not add to 100. Fix this in Settings.</p>':''}
+${F('days','Days school opened this term',D.days[dk]??'','number')}<label>Learner</label><select id="who" aria-label="Learner">${R.map((x,i)=>`<option value="${i}">${esc(x.l.name)}</option>`).join('')}</select><div id="ed"></div>
+<button id="one">Print this report / Save PDF</button><button id="allc">Print whole class / Save PDF</button>
+${user.admin?F('gb','Lowest mark for grades 1 to 8',D.set.grade||B0.grade)+F('lb','Lowest mark for the top 4 levels',D.set.level||B0.level):''}<div id="print"></div>`;
+ $('#Class').onchange=e=>{cls=e.target.value;draw()};
+ $('#days').onchange=e=>{D.days[dk]=e.target.value;save()};
+ const edit=()=>{const x=R[$('#who').value];if(!x)return;const r=D.rec[tkey(x.l.id)]||={};
+  $('#ed').innerHTML=F('present','Days present',r.present??'','number')+F('conduct','Conduct',r.conduct??'')+F('remark',"Teacher's remarks",r.remark??suggest(x))+F('promo','Promotion status',r.promo??'')+F('arrears','Fees arrears',r.arrears??'','number')+F('next','Next term fees',r.next??'','number')+F('levy','Levies',r.levy??'','number')+'<button id="cp">Use these fees (next term, levies) for whole class</button>';
+  $('#ed').querySelectorAll('input').forEach(i=>i.oninput=()=>{r[i.id]=i.value;save()});
+  $('#cp').onclick=()=>{R.forEach(y=>Object.assign(D.rec[tkey(y.l.id)]||={},{next:r.next,levy:r.levy}));save();alert('Fees copied')}};
+ $('#who').onchange=edit;edit();
+ for(const[id,k]of[['gb','grade'],['lb','level']])if($('#'+id))$('#'+id).onchange=e=>{const a=e.target.value.split(',').map(Number);if(a.length===B0[k].split(',').length&&a.every((v,i)=>v>=0&&v<=100&&(!i||v<a[i-1]))){D.set[k]=a.join();save()}else{alert('Enter marks from highest to lowest, with commas');draw()}};
+ const out=list=>{if(!list.length)return alert('No learners');$('#print').innerHTML=list.map(x=>card(x,R.length)).join('');Promise.all([...$('#print').querySelectorAll('img')].map(i=>i.decode().catch(()=>{}))).then(()=>print())};
+ $('#one').onclick=()=>out(R[$('#who').value]?[R[$('#who').value]]:[]);$('#allc').onclick=()=>out(R)};
+</script><script>const avg=a=>{a=a.filter(v=>v!=null);return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null};
+const bars=(t,v)=>`<h3>${t}</h3>${v.map((n,i)=>`<div class="row"><span style="width:60px">Term ${i+1}</span><span style="flex:1"><span style="display:block;height:20px;width:${n||0}%;background:#1246a0"></span></span><b>${n??'-'}</b></div>`).join('')}`;
+let who='';
+V.Home=()=>{const T=['1','2','3'].map(t=>results(cls,t)),now=T[D.school.term-1]||[],L=D.learners.filter(l=>l.cls===cls);if(!L.some(l=>l.id===who))who=L[0]?.id||'';
+ const mean=x=>x?.raw==null?null:Math.round(x.raw/x.rows.length),ranked=now.filter(x=>x.raw!=null).sort((a,b)=>b.raw-a.raw),list=a=>a.map(x=>`<li>${esc(x.l.name)}: average ${mean(x)}</li>`).join('')||'<li>None yet</li>';
+ const old=!D.lastBackup||Date.now()-D.lastBackup>7*864e5;
+ $('#m').innerHTML=`${old&&D.learners.length?`<p class="bad" style="padding:10px">${D.lastBackup?'Your last backup is over 7 days old.':'You have no backup yet.'} ${user.admin?'Go to Settings and save one.':'Ask the admin to save one.'}</p>`:''}<h2>Term ${esc(D.school.term)}, ${esc(D.school.year)}</h2><p>${D.learners.length} learners. ${(D.queue||[]).length} reports waiting to send.</p>${sel('Class',D.classes,cls)}
+ <h3>Top performers</h3><ol>${list(ranked.slice(0,5))}</ol><h3>Need support (average below 54)</h3><ul>${list(ranked.filter(x=>mean(x)<54))}</ul>
+ ${bars('Class average',T.map(r=>avg(r.map(mean))))}<p></p>${sel('Subject',D.subjects,sub)}${bars('Subject average',T.map(r=>avg(r.map(x=>x.rows.find(o=>o.s===sub)?.total))))}
+ <h3>Learner</h3><select id="lw" aria-label="Learner">${L.map(l=>`<option value="${l.id}" ${l.id===who?'selected':''}>${esc(l.name)}</option>`).join('')}</select>${bars('Learner average',T.map(r=>mean(r.find(x=>x.l.id===who))))}`;
+ $('#Class').onchange=e=>{cls=e.target.value;draw()};$('#Subject').onchange=e=>{sub=e.target.value;draw()};$('#lw').onchange=e=>{who=e.target.value;draw()}};
+const CSS='.card{font:13px sans-serif;color:#08152e;padding:24px;width:720px;box-sizing:border-box;background:#fff}h1{font-size:20px;margin:0;color:#0b2a5b}.hd{display:flex;justify-content:space-between;align-items:center;text-align:center}.lg{height:70px}.sn,.st{height:45px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #0b2a5b;padding:3px;text-align:left}';
+async function makePDF(x,n){const d=document.createElement('div');d.style.cssText='position:absolute;left:-9999px;top:0';d.innerHTML=`<div><style>${CSS}</style>${card(x,n)}</div>`;document.body.append(d);
+ await Promise.all([...d.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
+ const h=Math.max(1018,d.firstChild.offsetHeight),xml=new XMLSerializer().serializeToString(d.firstChild);d.remove();
+ const im=new Image;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="${h}"><foreignObject width="100%" height="100%">${xml}</foreignObject></svg>`);await im.decode();
+ const c=document.createElement('canvas');c.width=1440;c.height=h*2;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+ const jpg=atob(c.toDataURL('image/jpeg',.85).split(',')[1]),k=Math.min(595/c.width,842/c.height),w=c.width*k,ht=c.height*k,op=`q ${w} 0 0 ${ht} ${(595-w)/2} ${842-ht} cm /I Do Q`;
+ const objs=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>','<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>',`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>stream\n${jpg}\nendstream`,`<</Length ${op.length}>>stream\n${op}\nendstream`];
+ let p='%PDF-1.4\n';const at=objs.map((o,i)=>{const s=p.length;p+=`${i+1} 0 obj\n${o}\nendobj\n`;return s});const xr=p.length;
+ p+=`xref\n0 6\n0000000000 65535 f \n${at.map(a=>String(a).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`;
+ return new File([Uint8Array.from(p,ch=>ch.charCodeAt(0))],x.l.name.replace(/[^\w ]/g,'')+' report.pdf',{type:'application/pdf'})}
+const phone=p=>{p=String(p).replace(/[^\d+]/g,'');return/^[1-9]\d{8}$/.test(p)?'0'+p:p};
+const base=V.Reports;
+V.Reports=()=>{base();const R=results(cls,D.school.term);D.queue||=[];
+ $('#print').insertAdjacentHTML('beforebegin',`<h2>Send to parent</h2><button id="wa">Share PDF (WhatsApp)</button><button id="sms">Send SMS summary</button><button id="q">Add to "to send" list</button><div id="sh"></div><h3>To send</h3>${D.queue.map(id=>{const l=D.learners.find(l=>l.id===id);return l?`<div class="row"><span style="flex:1">${esc(l.name)} (${esc(l.cls)})</span><button style="width:auto" data-x="${id}">Sent, remove</button></div>`:''}).join('')||'<p>Nothing waiting.</p>'}`);
+ const cur=()=>R[$('#who').value],ok=x=>{if(!x)return false;const p=phone(x.l.phone);return confirm(`Send ${x.l.name}'s report to the parent${p?' on '+p:' (no number saved)'}?`)};
+ $('#q').onclick=()=>{const x=cur();if(x&&!D.queue.includes(x.l.id)){D.queue.push(x.l.id);save();draw()}};
+ $('#sms').onclick=()=>{const x=cur();if(!x)return;if(!phone(x.l.phone))return alert('No parent phone saved');if(ok(x))location.href=`sms:${phone(x.l.phone)}?body=`+encodeURIComponent(`${D.school.name}: ${x.l.name}, ${x.l.cls} Term ${D.school.term}. Position ${x.pos} of ${R.length}. Raw score ${x.raw??'incomplete'}. Aggregate ${x.agg??'-'}. Reopening ${D.school.reopen||'-'}.`)};
+ $('#wa').onclick=async()=>{const x=cur();if(!ok(x))return;try{const f=await makePDF(x,R.length);$('#sh').innerHTML=`<button id="now">PDF ready: tap to share</button><p>In WhatsApp, choose the parent: ${esc(phone(x.l.phone))}</p>`;
+  $('#now').onclick=async()=>{if(navigator.canShare?.({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}}}catch{alert('Could not make the PDF. Use Print / Save PDF instead.')}};
+ $('#m').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{D.queue=D.queue.filter(i=>i!==b.dataset.x);save();draw()})};
+</script><script>const baseSet=V.Settings;let lid='';
+function drop(ids){D.learners=D.learners.filter(l=>!ids.includes(l.id));D.queue=(D.queue||[]).filter(i=>!ids.includes(i));for(const o of[D.scores,D.rec||{}])for(const k in o)if(ids.includes(k.split('|')[2]))delete o[k]}
+V.Settings=()=>{baseSet();if(!user.admin)return;const L=D.learners.filter(l=>l.cls===cls);if(!L.some(l=>l.id===lid))lid=L[0]?.id||'';const l=L.find(x=>x.id===lid);
+$('#out').insertAdjacentHTML('beforebegin',`<h2>Manage learners</h2>${sel('mc',D.classes,cls)}<button id="new">Add new learners</button>
+${l?`<label>Learner</label><select id="ml" aria-label="Learner">${L.map(x=>`<option value="${x.id}" ${x.id===lid?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${F('en','Name',l.name)}${F('es','Gender (M or F)',l.sex)}${F('ep',"Parent's phone",l.phone,'tel')}<label>New photo</label><input id="ef" type="file" accept="image/*"><label>Class</label>${sel('ec',D.classes,l.cls)}<button id="us">Save changes</button><button id="del">Delete this learner</button>
+<label>Move the whole class to</label>${sel('to',D.classes,cls)}<button id="mv">Move class</button><button id="dc">Delete all learners in this class</button>`:'<p>No learners in this class.</p>'}
+<h2>Remove teachers and pictures</h2>${D.teachers.map((t,i)=>`<button data-t="${i}">Remove teacher ${esc(t.name)}</button>`).join('')}${['logo','stamp','signature'].filter(k=>D.school[k]).map(k=>`<button data-r="${k}">Remove ${k}</button>`).join('')}
+<h2>Change admin PIN</h2>${F('op','Old PIN','','password')}${F('np','New PIN (4 or more digits)','','password')}<button id="cpin">Change PIN</button>`);
+const done=()=>{save();draw()};
+$('#mc').onchange=e=>{cls=e.target.value;draw()};$('#new').onclick=()=>{tab='Classes';draw()};
+$('#m').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(confirm('Remove this teacher?')){D.teachers.splice(b.dataset.t,1);done()}});
+$('#m').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{if(confirm('Remove this picture?')){delete D.school[b.dataset.r];done()}});
+$('#cpin').onclick=()=>{const n=$('#np').value,h=hash(n);if(hash($('#op').value)!==D.admin)return alert('Old PIN is wrong');if(!/^\d{4,}$/.test(n)||D.teachers.some(t=>t.pin===h))return alert('Use a different PIN of 4 or more digits');D.admin=h;save();alert('PIN changed');draw()};
+if(!l)return;let photo=l.photo;$('#ml').onchange=e=>{lid=e.target.value;draw()};$('#ef').onchange=e=>pic(e.target.files[0],240,d=>photo=d);
+$('#us').onclick=()=>{const n=$('#en').value.trim();if(!n)return alert('Type the name');Object.assign(l,{name:n,sex:$('#es').value.trim().toUpperCase(),phone:$('#ep').value.trim(),photo,cls:$('#ec').value});alert('Saved');done()};
+$('#del').onclick=()=>{if(confirm(`Delete ${l.name} and all their scores? This cannot be undone.`)){drop([l.id]);done()}};
+$('#mv').onclick=()=>{const t=$('#to').value;if(t!==cls&&confirm(`Move ${L.length} learners to ${t}? Print this class's reports first.`)){L.forEach(x=>x.cls=t);cls=t;done()}};
+$('#dc').onclick=()=>{if(confirm(`Delete all ${L.length} learners in ${cls}? Save a backup first. This cannot be undone.`)){drop(L.map(x=>x.id));done()}}};
+</script><script>const baseCard=card,set3=V.Settings,rep3=V.Reports;
+card=(x,n)=>{const s=D.school,r=(D.rec||{})[tkey(x.l.id)]||{},alt=s.layout==='Colour';
+ let h=baseCard(x,n).replace('</h1>',`</h1>${s.motto?`<i>${esc(s.motto)}</i><br>`:''}`).replace('<div class="hd sg">',`<p><b>Headteacher's remarks:</b> ${esc(r.head||s.headRemark||'')}</p><div class="hd sg">`);
+ if(alt)h=h.replace('class="card"','class="card alt"').replace('</section>','<style>.alt,.alt *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.card.alt>.hd:first-child{background:#0b2a5b;color:#fff;padding:10px}.card.alt>.hd h1{color:#fff}.alt th{background:#0b2a5b;color:#fff}.alt tr:nth-child(odd) td{background:#e8eefb}</style></section>');
+ return h};
+V.Settings=()=>{set3();if(!user.admin)return;const s=D.school;
+ $('#m').insertAdjacentHTML('afterbegin',`<h2>Report card style</h2>${F('motto','School motto',s.motto||'')}${F('headRemark',"Headteacher's usual remark",s.headRemark||'')}<label>Report layout</label>${sel('layout',['Classic','Colour'],s.layout||'Classic')}`);
+ ['motto','headRemark','layout'].forEach(k=>$('#'+k).onchange=e=>{s[k]=e.target.value;save()})};
+V.Reports=()=>{rep3();$('#ed').insertAdjacentHTML('afterend',F('head',"Headteacher's remarks for this learner (empty = usual remark)"));
+ const R=results(cls,D.school.term),rec=()=>{const x=R[$('#who').value];return x&&(D.rec[tkey(x.l.id)]||={})},show=()=>$('#head').value=rec()?.head||'';
+ $('#who').addEventListener('change',show);show();$('#head').oninput=e=>{const r=rec();if(r){r.head=e.target.value;save()}}};
+</script><script>const plainCard=card;
+card=(x,n)=>plainCard(x,n).replace('class="card','class="card nice').replace('</section>',`<style>
+.nice,.nice *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.card.nice{font:13px sans-serif;border:6px double #0b2a5b;border-radius:10px;padding:16px;min-height:1010px;display:flex;flex-direction:column;background:#fff;color:#08152e}
+.nice>.hd:first-child{border:2px solid #0b2a5b;border-bottom:6px solid #c9a227;border-radius:8px;padding:10px;background:#eef3fc}
+.nice>.hd:first-child>div{flex:1}.nice h1{font-size:22px;letter-spacing:.5px}
+.nice .lg{height:84px;width:84px;object-fit:contain;border:2px solid #0b2a5b;border-radius:8px;background:#fff;padding:2px}
+.nice>p{border:1.5px solid #0b2a5b;border-left:7px solid #0b2a5b;border-radius:6px;padding:8px 10px;margin:10px 0 0;line-height:1.7}
+.nice table{width:100%;border-collapse:collapse;margin-top:10px;border:2px solid #0b2a5b}
+.nice td,.nice th{border:1px solid #0b2a5b;padding:6px;text-align:center}
+.nice td:first-child,.nice th:first-child{text-align:left}
+.nice th{background:#0b2a5b;color:#fff}.nice tr:nth-child(odd) td{background:#eef3fc}
+.nice>.sg{margin-top:auto;padding-top:16px;gap:40px}
+.nice>.sg>div{flex:1;min-height:90px;border:1.5px dashed #0b2a5b;border-radius:8px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:6px}
+.nice>.sg br{display:none}
+.card.nice.alt>.hd:first-child{background:#0b2a5b}
+</style></section>`);
+document.head.insertAdjacentHTML('beforeend',`<style>@media print{.card.nice{width:100%;aspect-ratio:1/1.32;min-height:0;justify-content:space-between;padding:14px;break-inside:avoid}.card.nice>*{flex-shrink:0}.card.nice>p{margin-top:8px}.card.nice table{margin-top:8px}.card.nice td,.card.nice th{padding:6px}.card.nice>.sg{margin-top:8px;padding-top:0;break-inside:avoid}.card.nice>.sg>div{min-height:85px}}</style>`);
+const realPrint=window.print.bind(window);
+window.print=()=>{const p=document.getElementById('print');p.style.cssText='display:block;position:absolute;left:-9999px;width:700px';
+ p.querySelectorAll('.card').forEach(c=>{c.style.zoom='';c.style.minHeight='0';const h=c.scrollHeight;if(h>930)c.style.zoom=924/h});p.style.cssText='';realPrint()};
+const niceCard=card;
+card=(x,n)=>{const s=D.school,r=(D.rec||{})[tkey(x.l.id)]||{},days=(D.days||{})[D.school.year+'|'+D.school.term]||'';
+ const c=(l,v)=>`<div><b>${l}:</b> ${esc(v===''||v==null?'-':v)}</div>`;
+ const info=`<div class="info">${c('NAME',x.l.name)}${c('NO. ON ROLL',n)}${c('VACATION DATE',s.vac)}${c('PROMOTED TO',r.promo)}${c('REOPENING DATE',s.reopen)}<div></div>${c('AGGREGATE',x.agg)}${c('CLASS POSITION',x.pos)}${c('RAW SCORE',x.raw??'Incomplete')}${c('ATTENDANCE',(r.present||'-')+' of '+(days||'-'))}</div>`;
+ return niceCard(x,n).replace(/<p>[\s\S]*?<\/p>/,()=>info).replace('</section>','<style>.nice .info{display:grid;grid-template-columns:3fr 2fr;gap:6px 16px;margin-top:8px;padding:9px 10px;border:1.5px solid #0b2a5b;border-left:7px solid #0b2a5b;border-radius:6px;line-height:1.4}</style></section>')};
+const HEAD=[[600,'You are simply a genius. Keep it up!'],[500,'Incredible display of academic prowess. Keep it up!'],[450,'What a promising performance. Keep it up!'],[400,'Do not rest on your oars because you can go beyond the sky.'],[350,'Impressive performance, the sky can be your limit.'],[300,'Good work done, keep it up.'],[200,'There is the need for extra motivation to sit up.'],[150,'There is the need for increased parental support.'],[100,'Buck up in weaker subjects.'],[0,'There is a need to sit up.']];
+const headAuto=raw=>raw==null?'':HEAD.find(h=>raw>=h[0])[1];
+const TR=['Below average, you must work hard. There is a need for parental support.','You must sit up. There is a need for parental support.','Average performance, more room for improvement.','Well done but more room for improvement.','More room for improvement.','Good work done; keep improving.','Excellent, keep it up.','Incredible display of academic prowess. Keep it up!','Excellent performance. Keep working hard.'];
+const listCard=card,rep4=V.Reports,set4=V.Settings;
+card=(x,n)=>{const r=(D.rec||{})[tkey(x.l.id)]||{};
+ return listCard(x,n).replace(/(<b>Teacher's remarks:<\/b>)[^<]*/,(m,b)=>b+' '+esc(r.remark||'')).replace(/(<b>Headteacher's remarks:<\/b>)[^<]*/,(m,b)=>b+' '+esc(r.head||headAuto(x.raw)))};
+V.Reports=()=>{rep4();const R=results(cls,D.school.term);
+ const fix=()=>{const x=R[$('#who').value],old=$('#remark');if(!x||!old)return;const r=D.rec[tkey(x.l.id)]||={},v=r.remark||'';
+  old.outerHTML=`<select id="remark"><option value="">Choose a remark</option>${(v&&!TR.includes(v)?[v,...TR]:TR).map(t=>`<option ${t===v?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+  $('#remark').onchange=e=>{r.remark=e.target.value;save()};
+  const h=$('#head');h.previousElementSibling.textContent="Headteacher's remark (leave empty for the automatic one)";h.placeholder=headAuto(x.raw)};
+ $('#who').addEventListener('change',fix);fix()};
+V.Settings=()=>{set4();const h=$('#headRemark');if(h){h.previousElementSibling.remove();h.remove()}};
+const CONDUCT={'Good conduct':['Respectful, honest and dependable','Shows excellent self-discipline','Generally obedient and cooperative','Honest and reliable','Neat and orderly in appearance and work'],
+'Improving':['Can be talkative during lessons','Is learning to wait for their turn','Needs to be more punctual in the mornings','Sometimes distracts others; improving','Cooperative when supervised','Needs to take more care with school property','Is learning to manage disagreements calmly','Follows rules better with encouragement','Should listen more when others are speaking'],
+'Needs attention':['Needs to show more respect for classmates','Must follow class rules more consistently','Needs to work on self-control in class']};
+const condCard=card,rep5=V.Reports;
+card=(x,n)=>condCard(x,n).replace(/(<b>(?:Conduct|Teacher's remarks|Headteacher's remarks):<\/b>) ([^<]*)/g,'$1 <b>$2</b>').replace('</section>','<style>.nice .info div{font-weight:700}.nice .info div:first-child{font-size:1.2em;text-transform:uppercase;color:#0b2a5b}.nice table:first-of-type td:nth-child(1),.nice table:first-of-type td:nth-child(4),.nice table:first-of-type td:nth-child(5),.nice table:last-of-type td{font-weight:700}</style></section>');
+V.Reports=()=>{rep5();const R=results(cls,D.school.term);
+ const fix=()=>{const x=R[$('#who').value],old=$('#conduct');if(!x||!old)return;const r=D.rec[tkey(x.l.id)]||={},v=r.conduct||'';
+  const opt=t=>`<option ${t===v?'selected':''}>${esc(t)}</option>`,known=Object.values(CONDUCT).flat();
+  old.outerHTML=`<select id="conduct"><option value="">Choose conduct</option>${v&&!known.includes(v)?opt(v):''}${Object.entries(CONDUCT).map(([g,a])=>`<optgroup label="${g}">${a.map(opt).join('')}</optgroup>`).join('')}</select>`;
+  $('#conduct').onchange=e=>{r.conduct=e.target.value;save()}};
+ $('#who').addEventListener('change',fix);fix()};
+const PICK={attitude:['Highly motivated and eager to learn','Works independently and with focus','Never gives up on a difficult task','Hardworking and attentive','Participates well in class','Takes corrections positively','Capable, but effort varies from day to day','Needs to complete homework more regularly','Easily distracted; needs to focus more','Capable of much more with steady effort'],
+interest:['Mathematics and puzzles','Reading storybooks','Science experiments','Football','Athletics and running','Ampe and playground games','Drawing and painting','Drumming and dancing','Debate and public speaking','Gardening']};
+const fullCard=card,rep6=V.Reports,set6=V.Settings,AREA=['circuit','district','region'],cap=k=>k[0].toUpperCase()+k.slice(1);
+card=(x,n)=>{const r=(D.rec||{})[tkey(x.l.id)]||{},s=D.school,area=AREA.filter(k=>s[k]).map(k=>cap(k)+': '+esc(s[k])).join(' · ');
+ return fullCard(x,n).replace('<br><b>Terminal Report',m=>(area?'<br>'+area:'')+m).replace(/<b>Conduct:<\/b> <b>[^<]*<\/b>/,m=>m+Object.keys(PICK).map(k=>`<br><b>${cap(k)}:</b> <b>${esc(r[k]||'')}</b>`).join(''))};
+V.Reports=()=>{rep6();const R=results(cls,D.school.term);$('#ed').insertAdjacentHTML('afterend','<div id="ai"></div>');
+ const fix=()=>{const x=R[$('#who').value];if(!x)return;const r=D.rec[tkey(x.l.id)]||={};
+  $('#ai').innerHTML=Object.entries(PICK).map(([k,a])=>`<label for="${k}">${cap(k)}</label><select id="${k}"><option value="">Choose ${k}</option>${a.map(t=>`<option ${t===r[k]?'selected':''}>${esc(t)}</option>`).join('')}</select>`).join('');
+  $('#ai').querySelectorAll('select').forEach(e=>e.onchange=()=>{r[e.id]=e.value;save()})};
+ $('#who').addEventListener('change',fix);fix()};
+V.Settings=()=>{set6();const at=$('#address');if(!at)return;at.insertAdjacentHTML('afterend',AREA.map(k=>F(k,cap(k),D.school[k]||'')).join(''));
+ AREA.forEach(k=>$('#'+k).onchange=e=>{D.school[k]=e.target.value;save()})};
+const rep7=V.Reports;
+V.Reports=()=>{rep7();const R=results(cls,D.school.term);
+ $('#ai').insertAdjacentHTML('afterend','<p id="miss"></p>');
+ const check=()=>{const m=R.filter(x=>{const r=D.rec[tkey(x.l.id)]||{};return!r.attitude||!r.interest}).map(x=>x.l.name);$('#miss').textContent=m.length?`Attitude or Interest not yet chosen for ${m.length}: ${m.join(', ')}`:'Attitude and Interest chosen for every learner.'};
+ $('#ai').addEventListener('change',check);$('#who').addEventListener('change',check);check();
+ $('#sms').onclick=()=>{const x=R[$('#who').value];if(!x)return;const p=phone(x.l.phone);if(!p)return alert('No parent phone saved');if(!confirm(`Send ${x.l.name}'s results to the parent on ${p}?`))return;
+  const subs=x.rows.map(o=>`${o.s}: ${o.total??`CAT ${o.cat??'-'}, Exam ${o.exam??'-'}`}`).join('\n');
+  location.href=`sms:${p}?&body=`+encodeURIComponent(`${D.school.name}\n${x.l.name}, ${x.l.cls}, Term ${D.school.term}\n${subs}\nRaw score: ${x.raw??'incomplete'}\nAggregate: ${x.agg??'-'}\nPosition: ${x.pos} of ${R.length}\nReopening: ${D.school.reopen||'-'}`)}};
+</script><script>document.head.insertAdjacentHTML('beforeend',`<style>@media screen{
+body{background:#eef2f9;color:#14213d;padding-bottom:96px}
+header{background:linear-gradient(135deg,#0b2a5b,#1c56b8);padding:18px 16px;font-size:20px;display:flex;align-items:center;gap:12px;border-bottom:4px solid #c9a227;position:sticky;top:0;z-index:2}
+header img{height:40px;width:40px;object-fit:contain;background:#fff;border-radius:50%;padding:3px}
+main{max-width:640px;padding:14px}
+.box{background:#fff;border:1px solid #d5deee;border-radius:14px;padding:14px;margin:0 0 14px;box-shadow:0 2px 8px #0b2a5b14;overflow-x:auto}
+.box h2{margin:0 0 10px;font-size:18px;border-bottom:2px solid #eef2f9;padding-bottom:8px}
+input,select{border:1.5px solid #b7c5de;border-radius:10px}input:focus,select:focus{outline:3px solid #9bbcf5;border-color:#1246a0}
+td input.miss,input.miss{background:#fff3c4}td input.bad,input.bad{border-color:#b00020;background:#ffe5e9}
+button{border:0;border-radius:10px;background:#1246a0;box-shadow:0 2px 0 #0b2a5b}
+#del,#dc,[data-t],[data-r]{background:#fff;color:#a3001b;border:1.5px solid #a3001b;box-shadow:none}
+nav{background:#fff;border-top:1px solid #d5deee;padding:6px 4px;z-index:3}
+nav button{color:#4a5a7a;background:none;box-shadow:none;border-radius:12px;font-size:12px}
+nav button::before{display:block;font-size:22px}
+nav button:nth-child(1)::before{content:"🏠"}nav button:nth-child(2)::before{content:"👥"}nav button:nth-child(3)::before{content:"✏️"}nav button:nth-child(4)::before{content:"📄"}nav button:nth-child(5)::before{content:"⚙️"}
+nav .on{background:#e3ecfc;color:#0b2a5b}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tiles button{margin:0;min-height:96px;background:#fff;color:#0b2a5b;border:1px solid #d5deee;border-top:5px solid #1246a0;box-shadow:0 2px 8px #0b2a5b14}
+.tiles b{display:block;font-size:28px}
+.login{margin-top:8vh;text-align:center;border-top:6px solid #c9a227;padding:26px 18px}
+}</style>`);
+const oldDraw=draw,oldLogin=login;
+function box(){const m=$('#m');let b=null;[...m.children].forEach(e=>{if(e.id==='print'){b=null;return}if(!b||e.tagName==='H2'){b=document.createElement('div');b.className='box';e.before(b)}b.append(e)})}
+function brand(){const s=D.school;$('#h').innerHTML=`${s.logo?`<img src="${s.logo}" alt="">`:''}<span>${esc(s.name||'SBA Master')}</span>`}
+draw=()=>{oldDraw();brand();box();if(tab==='Home'){const n=new Set(D.learners.map(l=>l.cls)).size;
+ $('#m').insertAdjacentHTML('afterbegin',`<div class="tiles">${[['Classes',D.learners.length,'Learners'],['Classes',n,'Classes in use'],['Scores','✏️','Enter scores'],['Reports','📄','Report cards']].map(([t,v,l])=>`<button data-go="${t}"><b>${v}</b>${l}</button>`).join('')}</div>`);
+ $('#m').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{tab=b.dataset.go;draw()})}};
+login=()=>{oldLogin();brand();box();$('#m .box').classList.add('login')};
+</script><script>document.head.insertAdjacentHTML('beforeend',`<style>@media screen{
+nav button{min-width:0}nav button:nth-child(4)::before{content:"📊"}nav button:nth-child(5)::before{content:"📄"}nav button:nth-child(6)::before{content:"⚙️"}
+.chart{width:100%;height:auto;font:11px sans-serif;fill:#14213d}
+.pie{width:180px;height:180px;border-radius:50%;margin:8px auto}.key i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:8px}
+body.in-login{background:linear-gradient(160deg,#061a3d,#0b2a5b 55%,#1c56b8);min-height:100vh;padding:0}
+body.in-login header,body.in-login nav{display:none}body.in-login main{max-width:420px;padding:28px 18px}
+.hero{text-align:center;color:#fff;margin:5vh 0 22px}.hero .crest{width:96px;height:96px;margin:0 auto 12px;border-radius:50%;background:#fff;border:4px solid #c9a227;display:flex;align-items:center;justify-content:center;font-size:44px;overflow:hidden}
+.hero img{width:80%;height:80%;object-fit:contain}.hero h1{margin:0;font-size:25px}.hero p{margin:6px 0;color:#d5e2fb}
+body.in-login .box.login{margin:0;border-radius:22px;border:0;box-shadow:0 18px 40px #0006;padding:26px 20px}
+body.in-login #p{text-align:center;font-size:24px;letter-spacing:8px;min-height:58px}body.in-login #go{min-height:56px;margin-top:14px;background:linear-gradient(90deg,#0b2a5b,#1c56b8)}
+.foot{color:#d5e2fb;text-align:center;font-size:14px}
+}</style>`);
+const colours=['#0f7b4f','#1c56b8','#c9a227','#e07b24','#b00020'];
+const short=s=>s.length>9?s.slice(0,8)+'.':s;
+function bar(data,label){const w=Math.max(340,data.length*46);return`<svg class="chart" viewBox="0 0 ${w} 190" role="img" aria-label="${label}">${data.map(([n,v],i)=>{const x=i*w/data.length+6,bw=w/data.length-12;return`<rect x="${x}" y="${150-v*1.3}" width="${bw}" height="${v*1.3}" rx="4" fill="#1c56b8"/><text x="${x+bw/2}" y="${144-v*1.3}" text-anchor="middle">${v}</text><text x="${x+bw/2}" y="166" text-anchor="middle" font-size="9">${esc(short(n))}</text>`}).join('')}</svg>`}
+V.Trackers=()=>{const T=['1','2','3'].map(t=>results(cls,t)),R=T[D.school.term-1]||[];
+ const mean=x=>avg(x.rows.map(r=>r.total)),marks=R.map(mean).filter(v=>v!=null);
+ const subs=(R[0]?.rows||[]).map((r,i)=>[r.s,avg(R.map(x=>x.rows[i].total))]).filter(a=>a[1]!=null);
+ const count=LV.map(n=>marks.filter(v=>levelOf(v)===n).length);let at=0;
+ const slices=count.map((c,i)=>{const a=at;at+=c/(marks.length||1)*100;return`${colours[i]} ${a}% ${at}%`}).join();
+ const hist=Array.from({length:10},(_,i)=>marks.filter(v=>Math.min(9,Math.floor(v/10))===i).length),top=Math.max(1,...hist);
+ const line=T.map((r,i)=>[i,avg(r.map(mean))]).filter(p=>p[1]!=null),px=i=>40+i*130,py=v=>130-v;
+ $('#m').innerHTML=`${sel('Class',D.classes,cls)}${marks.length?`
+ <h2>Subject averages (bar graph)</h2>${bar(subs,'Subject averages')}
+ <h2>Performance levels (pie chart)</h2><div class="pie" style="background:conic-gradient(${slices})"></div><div class="key">${LV.map((n,i)=>`<div><i style="background:${colours[i]}"></i>${n}: ${count[i]}</div>`).join('')}</div>
+ <h2>Spread of marks (histogram)</h2><svg class="chart" viewBox="0 0 340 170" role="img" aria-label="Number of learners in each mark range">${hist.map((c,i)=>`<rect x="${10+i*32}" y="${140-c/top*110}" width="31" height="${c/top*110}" fill="#c9a227"/><text x="${26+i*32}" y="${134-c/top*110}" text-anchor="middle">${c||''}</text><text x="${26+i*32}" y="156" text-anchor="middle" font-size="9">${i*10}-${i<9?i*10+9:100}</text>`).join('')}</svg>
+ <h2>Class trend (line chart)</h2><svg class="chart" viewBox="0 0 340 160" role="img" aria-label="Class average by term"><path d="M20 130H320M20 30H320" stroke="#d5deee"/><polyline fill="none" stroke="#1c56b8" stroke-width="3" points="${line.map(([i,v])=>px(i)+','+py(v))}"/>${line.map(([i,v])=>`<circle cx="${px(i)}" cy="${py(v)}" r="5" fill="#0b2a5b"/><text x="${px(i)}" y="${py(v)-10}" text-anchor="middle">${v}</text>`).join('')}${[0,1,2].map(i=>`<text x="${px(i)}" y="150" text-anchor="middle">Term ${i+1}</text>`).join('')}</svg>`
+ :'<h2>No charts yet</h2><p>Enter both CAT and Exam scores for this class and term to see the charts.</p>'}`;
+ $('#Class').onchange=e=>{cls=e.target.value;draw()}};
+const d2=draw,l2=login;
+draw=()=>{document.body.classList.remove('in-login');d2();const b=document.createElement('button');b.textContent='Trackers';if(tab==='Trackers')b.className='on';b.onclick=()=>{tab='Trackers';draw()};$('#n').insertBefore(b,$('#n').children[3])};
+login=()=>{l2();document.body.classList.add('in-login');const s=D.school;
+ $('#m').insertAdjacentHTML('afterbegin',`<div class="hero"><div class="crest">${s.logo?`<img src="${s.logo}" alt="">`:'🎓'}</div><h1>${esc(s.name||'SBA Master')}</h1><p>${esc(s.motto||'School assessment and report cards')}</p></div>`);
+ $('#m').insertAdjacentHTML('beforeend','<p class="foot">SBA Master · version 11 · works offline</p>');
+ $('#p').inputMode='numeric';$('#p').onkeydown=e=>{if(e.key==='Enter')$('#go').click()}};
+if($('#go'))login();
+</script><script>document.head.insertAdjacentHTML('beforeend',`<style>textarea{width:100%;font:inherit;border:1.5px solid #b7c5de;border-radius:10px;padding:8px}
+.note{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:12px}.note td{border:1px solid #0b2a5b;padding:4px;vertical-align:top;white-space:pre-wrap;overflow-wrap:break-word}.note .s{background:#dce8fb}
+.wk{text-align:center;background:#0b2a5b;color:#fff;font-weight:700;padding:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media screen{nav button:nth-child(7)::before{content:"📝"}nav button{font-size:11px}}
+@media print{.sheet{break-after:page}.sheet:last-child{break-after:auto}.note .s{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>`);
+const TERM=['2027-01-08','2027-01-15','2027-01-22','2027-01-29','2027-02-05','2027-02-12','2027-02-19','2027-02-26','2027-03-05','2027-03-12','2027-03-19','2027-03-26'];
+const FIELDS={week:'Week',ending:'Week ending',day:'Day',subject:'Subject',cls:'Class',size:'Class size',duration:'Duration',strand:'Strand',sub:'Sub strand',cs:'Content standard',ind:'Indicator',lesson:'Lesson',perf:'Performance indicator',comp:'Core competencies',ref:'Reference',keys:'Keywords',starter:'Phase 1: Starter',main:'Phase 2: New learning',res:'Resources',reflect:'Phase 3: Reflection'};
+const LONG=['cs','ind','perf','comp','starter','main','res','reflect'],HEADS=['week','subject','class','strand','substrand','contentstandard','indicator','resources'];
+let nid='';
+const nice=d=>d?d.split('-').reverse().join('-'):'';
+function newNote(a){const [week,subject,c,strand,sub,cs,ind,res]=a,w=parseInt(week)||1,topic=sub||strand||'the topic',aim=String(ind||'').replace(/^\S*\d\S*\s+/,'');
+ return{id:uid(),week:w,ending:(D.weeks||TERM)[w-1]||'',day:'',subject,cls:c,size:'',duration:'50 mins',strand,sub,cs,ind,lesson:'1 of 1',res,
+ perf:aim?'Learners can '+aim.charAt(0).toLowerCase()+aim.slice(1):'',comp:'Communication and Collaboration (CC), Critical Thinking and Problem Solving (CP)',ref:`NaCCA ${subject||''} Curriculum`,keys:'',
+ starter:`Ask learners what they already know about ${topic}.\nShare the performance indicator.`,
+ main:`${topic}\n(Explain the idea here.)\n\nKey points\n1. \n2. \n3. \n\nWorked example 1\n\nWorked example 2\n\nCommon mistake and safety\n\nActivity 1 (groups):\nExample:\nDiscuss:\n\nActivity 2 (pairs):\nExample:\nDiscuss:\n\nActivity 3:\nExample:\nDiscuss:\n\nClass Exercise / Assessment\n1. \n2. \n3. \n4. \n5. `,
+ reflect:`Summary: \nAnswer these questions:\n1. \n2. \n3. \nAnswers: `}}
+const rows=n=>{const v=k=>n[k]??'',c=(l,k,s,sh)=>[l,k===''?'':k==='ending'?nice(n.ending):v(k),s,sh];
+ return[[c('Week Ending','ending',2),c('DAY','day',2),c('Subject','subject',2,1)],[c('Duration','duration',4),c('Strand','strand',2)],[c('Class','cls',2),c('Class Size','size',2),c('Sub Strand','sub',2)],
+ [c('Content Standard','cs',2),c('Indicator','ind',3),c('Lesson','lesson',1)],[c('Performance Indicator','perf',4),c('Core Competencies','comp',2)],[c('Reference','ref',6,1)],[c('Keywords','keys',6)],
+ [c('Phase/Duration','',1,1),c('Learners Activities','',4,1),c('Resources','',1,1)],
+ [c('PHASE 1: STARTER','',1),['',v('starter'),4],['','',1]],[c('PHASE 2: NEW LEARNING','',1),['',v('main'),4],['',v('res'),1]],[c('PHASE 3: REFLECTION','',1),['',v('reflect'),4],['','',1]]]};
+const sheet=n=>`<div class="sheet"><div class="wk">WEEK ${esc(n.week)}</div><table class="note"><colgroup>${'<col style="width:16.66%">'.repeat(6)}</colgroup>${rows(n).map(r=>`<tr>${r.map(([l,t,s,sh])=>`<td colspan="${s}" class="${sh?'s':''}">${l?`<b>${l}${t!==''?': ':''}</b>`:''}${esc(t).split('\n').map(x=>HD.test(x)?`<b class="s" style="display:block;background:#dce8fb">${x}</b>`:x).join('\n')}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const xml=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/[\x00-\x08\x0b-\x1f]/g,'');
+const run=(t,b)=>`<w:r>${b?'<w:rPr><w:b/></w:rPr>':''}<w:t xml:space="preserve">${xml(t)}</w:t></w:r>`;
+const para=(a,extra='')=>`<w:p><w:pPr>${extra.includes('shd')?extra:''}<w:spacing w:after="0"/>${extra.includes('shd')?'':extra}</w:pPr>${a}</w:p>`;
+function body(n){const b=['top','left','bottom','right','insideH','insideV'].map(s=>`<w:${s} w:val="single" w:sz="6" w:color="0B2A5B"/>`).join('');
+ return para(run('WEEK '+n.week,1),'<w:jc w:val="center"/>')+`<w:tbl><w:tblPr><w:tblW w:w="10464" w:type="dxa"/><w:tblBorders>${b}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${'<w:gridCol w:w="1744"/>'.repeat(6)}</w:tblGrid>${rows(n).map(r=>`<w:tr>${r.map(([l,t,s,sh])=>{const lines=String(t).split('\n');return`<w:tc><w:tcPr><w:tcW w:w="${1744*s}" w:type="dxa"/><w:gridSpan w:val="${s}"/>${sh?'<w:shd w:val="clear" w:fill="DCE8FB"/>':''}</w:tcPr>${lines.map((x,i)=>para((i===0&&l?run(l+(t!==''?': ':''),1):'')+run(x,HD.test(x)),i&&HD.test(x)?'<w:shd w:val="clear" w:fill="DCE8FB"/>':'')).join('')}</w:tc>`}).join('')}</w:tr>`).join('')}</w:tbl>`}
+const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
+function zip(files){const e=new TextEncoder,out=[],dir=[];let at=0;const le=(...a)=>new Uint8Array(a.flatMap(([v,n])=>Array.from({length:n},(_,i)=>(v>>>(8*i))&255)));
+ for(const[name,text]of files){const nm=e.encode(name),d=e.encode(text);let c=-1;for(const x of d)c=CRC[(c^x)&255]^(c>>>8);c=(c^-1)>>>0;const m=[[20,2],[0,2],[0,2],[0,2],[33,2],[c,4],[d.length,4],[d.length,4],[nm.length,2],[0,2]];
+  out.push(le([0x04034b50,4],...m),nm,d);dir.push(le([0x02014b50,4],[20,2],...m,[0,2],[0,2],[0,2],[0,4],[at,4]),nm);at+=30+nm.length+d.length}
+ const size=dir.reduce((a,x)=>a+x.length,0);return new Blob([...out,...dir,le([0x06054b50,4],[0,4],[files.length,2],[files.length,2],[size,4],[at,4],[0,2])],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
+function docx(list){const O='http://schemas.openxmlformats.org/';
+ return zip([['[Content_Types].xml',`<?xml version="1.0"?><Types xmlns="${O}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`],
+ ['_rels/.rels',`<?xml version="1.0"?><Relationships xmlns="${O}package/2006/relationships"><Relationship Id="r1" Type="${O}officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`],
+ ['word/document.xml',`<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="${O}wordprocessingml/2006/main"><w:body>${list.map(body).join('<w:p><w:r><w:br w:type="page"/></w:r></w:p>')}<w:p/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr></w:body></w:document>`]])}
+const give=(blob,name)=>{const f=new File([blob],name,{type:blob.type});if(navigator.canShare?.({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click()}};
+V.Lessons=()=>{D.notes||=[];const N=[...D.notes].sort((a,b)=>String(a.subject).localeCompare(b.subject)||String(a.cls).localeCompare(b.cls)||a.week-b.week);if(!N.some(n=>n.id===nid))nid=N[0]?.id||'';const n=N.find(x=>x.id===nid),set=()=>N.filter(x=>x.subject===n.subject&&x.cls===n.cls);
+ $('#m').innerHTML=`<h2>Load a scheme of work</h2><p>CSV columns: Week, Subject, Class, Strand, Sub strand, Content standard, Indicator, Resources.</p><button id="tpl">Get blank CSV</button><input id="sc" type="file" accept=".csv" aria-label="Scheme CSV"><button id="blank">Add one blank note</button>
+ <label>Week ending dates, week 1 first (year-month-day)</label><textarea id="wks" rows="3" aria-label="Week ending dates">${(D.weeks||TERM).join(', ')}</textarea>
+ ${n?`<h2>Lesson notes</h2><select id="pick" aria-label="Lesson note">${N.map(x=>`<option value="${x.id}" ${x.id===nid?'selected':''}>${esc(x.subject||'No subject')} ${esc(x.cls)}, Week ${x.week} ${esc(x.sub||'')}</option>`).join('')}</select>
+ <button id="w1">Word: this note</button><button id="wa1">Word: all for this subject and class</button><button id="p1">Print / PDF: this note</button><button id="pa">Print / PDF: all for this subject and class</button>
+ <h2>Edit</h2>${Object.entries(FIELDS).map(([k,l])=>`<label for="n_${k}">${l}</label>${LONG.includes(k)?`<textarea id="n_${k}" data-k="${k}" rows="${k==='main'?18:4}">${esc(n[k])}</textarea>`:`<input id="n_${k}" data-k="${k}" type="${k==='ending'?'date':'text'}" value="${esc(n[k])}">`}`).join('')}<button id="rm">Delete this note</button>`:'<p>No lesson notes yet.</p>'}<div id="print"></div>`;
+ const add=list=>{D.notes.push(...list);nid=list[0].id;save();draw()};
+ $('#tpl').onclick=()=>give(new Blob(['Week,Subject,Class,Strand,Sub strand,Content standard,Indicator,Resources\n'],{type:'text/csv'}),'scheme.csv');
+ $('#blank').onclick=()=>add([newNote([1,'Computing','B8','','','','',''])]);
+ $('#sc').onchange=async e=>{const all=csv(await e.target.files[0].text()),head=(all.shift()||[]).map(h=>h.toLowerCase().replace(/[^a-z]/g,''));
+  if(head.join()!==HEADS.join())return alert('The first row must match the blank CSV');if(!all.length)return alert('The file has no weeks');add(all.map(newNote));alert(all.length+' lesson notes created')};
+ $('#wks').onchange=e=>{D.weeks=e.target.value.split(',').map(x=>x.trim());save()};
+ if(!n)return;$('#pick').onchange=e=>{nid=e.target.value;draw()};
+ $('#m').querySelectorAll('[data-k]').forEach(i=>i.oninput=()=>{n[i.dataset.k]=i.value;save()});
+ const word=l=>give(docx(l),`Lesson notes ${n.subject} ${n.cls}.docx`.replace(/[\/\\:]/g,' '));
+ const prn=l=>{$('#print').innerHTML=l.map(sheet).join('');print()};
+ $('#w1').onclick=()=>word([n]);$('#wa1').onclick=()=>word(set());$('#p1').onclick=()=>prn([n]);$('#pa').onclick=()=>prn(set());
+ $('#rm').onclick=()=>{if(confirm('Delete this lesson note?')){D.notes=D.notes.filter(x=>x.id!==nid);save();draw()}}};
+const d3=draw;
+draw=()=>{d3();const b=document.createElement('button');b.textContent='Lessons';if(tab==='Lessons')b.className='on';b.onclick=()=>{tab='Lessons';draw()};$('#n').append(b)};
+const HD=/^(Key points|Worked example \d|Common mistake and safety|Activity \d.*|Class Exercise \/ Assessment|Summary:|Answer these questions:)/;
+const bare=newNote,rep8=V.Lessons;
+function detail(n){const aim=String(n.ind||'').replace(/^\S*\d\S*\s+/,'').replace(/\.$/,''),t=(aim.replace(/^(discuss|demonstrate|explain|identify|describe|examine|evaluate|explore|apply|create|use|solve|analy[sz]e|compare|assess|state)( how to| the use of)?\s+/i,'')||n.sub||n.strand||'the topic'),name=n.sub||n.strand||'Today\'s lesson',code=String(n.ind||'').match(/^\S*\d\S*/)?.[0]||'',res=n.res||'charts and pictures';
+ return{comp:'Communication and Collaboration (CC), Critical Thinking and Problem Solving (CP), Creativity and Innovation (CI), Digital Literacy (DL)',ref:`NaCCA ${n.subject} Curriculum${code?', '+code:''}`,keys:[...new Set(t.toLowerCase().match(/[a-z]{6,}/g)||[])].slice(0,4).join(', '),res,
+ starter:`Review the previous lesson with two quick questions.\nAsk: What do you already know about ${t}?\nAsk: Where have you seen this at home, in school or in the community?\nShare the performance indicator.`,
+ main:`${name}\nUsing ${res}, introduce ${t}. Explain each new word in simple language, give a familiar example, then ask learners to give their own.\n\nKey points\n1. The meaning of the key words.\n2. Two or more examples from daily life.\n3. How it works or how it is done.\n4. Why it is important.\n\nWorked example 1\nTake one familiar example of ${t}. Think aloud and show it step by step.\n\nWorked example 2\nGive a new situation. Learners suggest each step while you write it on the board.\n\nCommon mistake and safety\nCheck for wrong meanings of key words. Remind learners to respect one another and handle materials safely.\n\nActivity 1: Think, pair, share\nPairs explain ${t} in their own words.\nExample: one sentence and one local example.\nDiscuss: Which example was clearest, and why?\n\nActivity 2: Group task\nGroups of five list and sort examples of ${t} on a chart.\nExample: sort them by use or importance.\nDiscuss: Why did your group sort them that way?\n\nActivity 3: Apply it\nEach learner describes one way to use this lesson at home or in the community.\nDiscuss: Who benefits from it?\n\nClass Exercise / Assessment\n1. Explain the main idea of the lesson in your own words.\n2. Give two examples of ${t}.\n3. State two reasons why it is important.\n4. Describe one situation where you would use it.\n5. Mention one common mistake and how to avoid it.`,
+ reflect:`Summary: Today we learnt about ${t}.\nAnswer these questions:\n1. What is one new word you learnt, and what does it mean?\n2. Give one example from your community.\n3. What do you still find difficult?`}}
+newNote=a=>{const n=bare(a);return Object.assign(n,detail(n))};
+V.Lessons=()=>{rep8();const rm=$('#rm');if(!rm)return;rm.insertAdjacentHTML('beforebegin','<button id="re">Fill this note again from its scheme details</button>');
+ $('#re').onclick=()=>{const n=D.notes.find(x=>x.id===nid);if(confirm('Replace the activities and questions in this note? Your typing there will be lost.')){Object.assign(n,detail(n));save();draw()}}};
+</script></body></html>
