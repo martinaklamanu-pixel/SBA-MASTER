@@ -280,7 +280,7 @@ const d2=draw,l2=login;
 draw=()=>{document.body.classList.remove('in-login');d2();const b=document.createElement('button');b.textContent='Trackers';if(tab==='Trackers')b.className='on';b.onclick=()=>{tab='Trackers';draw()};$('#n').insertBefore(b,$('#n').children[3])};
 login=()=>{l2();document.body.classList.add('in-login');const s=D.school;
  $('#m').insertAdjacentHTML('afterbegin',`<div class="hero"><div class="crest">${s.logo?`<img src="${s.logo}" alt="">`:'🎓'}</div><h1>${esc(s.name||'SBA Master')}</h1><p>${esc(s.motto||'School assessment and report cards')}</p></div>`);
- $('#m').insertAdjacentHTML('beforeend','<p class="foot">SBA Master · version 11 · works offline</p>');
+ $('#m').insertAdjacentHTML('beforeend','<p class="foot">SBA Master · version 12 · works offline</p>');
  $('#p').inputMode='numeric';$('#p').onkeydown=e=>{if(e.key==='Enter')$('#go').click()}};
 if($('#go'))login();
 </script><script>document.head.insertAdjacentHTML('beforeend',`<style>textarea{width:100%;font:inherit;border:1.5px solid #b7c5de;border-radius:10px;padding:8px}
@@ -340,7 +340,7 @@ V.Lessons=()=>{D.notes||=[];const N=[...D.notes].sort((a,b)=>String(a.subject).l
  $('#rm').onclick=()=>{if(confirm('Delete this lesson note?')){D.notes=D.notes.filter(x=>x.id!==nid);save();draw()}}};
 const d3=draw;
 draw=()=>{d3();const b=document.createElement('button');b.textContent='Lessons';if(tab==='Lessons')b.className='on';b.onclick=()=>{tab='Lessons';draw()};$('#n').append(b)};
-const HD=/^(Key points|Worked example \d|Common mistake and safety|Activity \d.*|Class Exercise \/ Assessment|Summary:|Answer these questions:)/;
+const HD=/^(Key points|Worked example \d|Common mistake and safety|Activity \d.*|Class Exercise \/ Assessment|Summary:|Answer these questions:|Answers:)/;
 const bare=newNote,rep8=V.Lessons;
 function detail(n){const aim=String(n.ind||'').replace(/^\S*\d\S*\s+/,'').replace(/\.$/,''),t=(aim.replace(/^(discuss|demonstrate|explain|identify|describe|examine|evaluate|explore|apply|create|use|solve|analy[sz]e|compare|assess|state)( how to| the use of)?\s+/i,'')||n.sub||n.strand||'the topic'),name=n.sub||n.strand||'Today\'s lesson',code=String(n.ind||'').match(/^\S*\d\S*/)?.[0]||'',res=n.res||'charts and pictures';
  return{comp:'Communication and Collaboration (CC), Critical Thinking and Problem Solving (CP), Creativity and Innovation (CI), Digital Literacy (DL)',ref:`NaCCA ${n.subject} Curriculum${code?', '+code:''}`,keys:[...new Set(t.toLowerCase().match(/[a-z]{6,}/g)||[])].slice(0,4).join(', '),res,
@@ -350,4 +350,17 @@ function detail(n){const aim=String(n.ind||'').replace(/^\S*\d\S*\s+/,'').replac
 newNote=a=>{const n=bare(a);return Object.assign(n,detail(n))};
 V.Lessons=()=>{rep8();const rm=$('#rm');if(!rm)return;rm.insertAdjacentHTML('beforebegin','<button id="re">Fill this note again from its scheme details</button>');
  $('#re').onclick=()=>{const n=D.notes.find(x=>x.id===nid);if(confirm('Replace the activities and questions in this note? Your typing there will be lost.')){Object.assign(n,detail(n));save();draw()}}};
+const rep9=V.Lessons,KEYS=['keys','starter','main','res','reflect'];
+function request(list){return `You are helping a Ghanaian basic school teacher write NaCCA Common Core lesson notes. Write detailed, factually accurate content for each lesson below, suited to the class level and a ${list[0].duration} lesson.
+Reply with ONLY a JSON array. Each item: "id" (copy it), "keys" (4 keywords), "res" (teaching resources), "starter" (3 short lines ending with a question), "main", "reflect". Use \\n for new lines.
+"main" must have, each heading on its own line, in this order: a topic title; 5-7 lines explaining the ideas with definitions and named examples; "Key points" (4 numbered facts); "Worked example 1" (exact steps); "Worked example 2"; "Common mistake and safety"; "Activity 1: <name>", "Activity 2: <name>", "Activity 3: <name>" (each with instructions, "Example:" and "Discuss:"); "Class Exercise / Assessment" (5 questions).
+"reflect" must have "Summary: ..." , "Answer these questions:" with 3 questions, then "Answers: ...".
+LESSONS:
+${JSON.stringify(list.map(n=>({id:n.id,subject:n.subject,class:n.cls,strand:n.strand,subStrand:n.sub,contentStandard:n.cs,indicator:n.ind})))}`}
+function fill(text){const a=JSON.parse(text.slice(text.indexOf('['),text.lastIndexOf(']')+1));let c=0;
+ for(const x of a){const n=D.notes.find(n=>n.id===x.id);if(!n||!x.main)continue;for(const k of KEYS)if(x[k])n[k]=Array.isArray(x[k])?x[k].join(k==='keys'||k==='res'?', ':'\n'):String(x[k]);n.full=true;c++}return c}
+V.Lessons=()=>{rep9();const todo=(D.notes||[]).filter(n=>!n.full);if(!D.notes?.length)return;
+ $('#print').insertAdjacentHTML('beforebegin',`<h2>Detailed content</h2><p>${todo.length} notes still have the basic draft. 1. Copy the request. 2. Paste it into an AI chat such as Claude. 3. Copy the whole reply and paste it below.</p>${todo.length?'<button id="cq">Copy request for the next 2 notes</button>':''}<textarea id="rq" rows="4" aria-label="Request text" hidden readonly></textarea><textarea id="ans" rows="5" aria-label="AI reply" placeholder="Paste the AI reply here"></textarea><button id="use">Put the reply into my notes</button>`);
+ if(todo.length)$('#cq').onclick=async()=>{const t=request(todo.slice(0,2));try{await navigator.clipboard.writeText(t);alert('Copied. Paste it into your AI chat.')}catch{const r=$('#rq');r.hidden=false;r.value=t;r.select();alert('Copy the text in the box.')}};
+ $('#use').onclick=()=>{try{const c=fill($('#ans').value);if(!c)return alert('No matching notes in that reply');save();alert(c+' notes filled. Check the facts before teaching.');draw()}catch{alert('The reply is incomplete or not in the right form. Copy the whole reply, or ask the AI to send it again.')}}};
 </script></body></html>
