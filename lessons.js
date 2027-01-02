@@ -65,3 +65,85 @@ function detail(n){const aim=String(n.ind||'').replace(/^\S*\d\S*\s+/,'').replac
 newNote=a=>{const n=bare(a);return Object.assign(n,detail(n))};
 V.Lessons=()=>{rep8();const rm=$('#rm');if(!rm)return;rm.insertAdjacentHTML('beforebegin','<button id="re">Fill this note again from its scheme details</button>');
  $('#re').onclick=()=>{const n=D.notes.find(x=>x.id===nid);if(confirm('Replace the activities and questions in this note? Your typing there will be lost.')){Object.assign(n,detail(n));save();draw()}}};
+
+
+/* Simplified teacher-first lesson note workflow */
+V.Lessons=()=>{
+ D.notes||=[];
+ const notes=[...D.notes].sort((a,b)=>String(a.subject).localeCompare(String(b.subject))||String(a.cls).localeCompare(String(b.cls))||Number(a.week)-Number(b.week));
+ if(!nid||!notes.some(x=>x.id===nid)) nid=notes[0]?.id||'';
+ let n=notes.find(x=>x.id===nid);
+ const escv=x=>esc(x??'');
+ $('#m').innerHTML=`
+ <section class="lesson-simple">
+  <div class="lesson-intro"><span class="lesson-kicker">TEACHER WORKSPACE</span><h2>Simple Lesson Note Generator</h2><p>Enter a few details. The system prepares the GES lesson-note structure for you. You can edit everything before printing.</p></div>
+  <div class="lesson-panel">
+   <h3>1. Create a lesson note</h3>
+   <div class="lesson-grid">
+    <label>Subject <input id="ls-subject" placeholder="e.g. Computing"></label>
+    <label>Class <select id="ls-class"><option>Basic 7</option><option>Basic 8</option><option selected>Basic 9</option></select></label>
+    <label>Week <input id="ls-week" type="number" min="1" max="52" value="1"></label>
+    <label>Week ending <input id="ls-ending" type="date" value="${(D.weeks||TERM)[0]||''}"></label>
+    <label>Day <select id="ls-day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option></select></label>
+    <label>Duration <select id="ls-duration"><option>40 minutes</option><option selected>50 minutes</option><option>60 minutes</option><option>80 minutes</option></select></label>
+   </div>
+   <label class="lesson-full">Topic <input id="ls-topic" placeholder="Enter the lesson topic" required></label>
+   <label class="lesson-full">What should learners be able to do? <input id="ls-indicator" placeholder="Optional: e.g. identify and explain the parts of a spreadsheet"></label>
+   <label class="lesson-full">Teaching and learning resources <input id="ls-resources" placeholder="Optional: board, charts, locally available materials"></label>
+   <button id="ls-generate" class="lesson-primary">Generate detailed lesson note</button>
+   <p class="lesson-hint">You do not need to complete every field. Topic, subject and class are enough to start.</p>
+  </div>
+  <div class="lesson-panel">
+   <h3>2. Your saved lesson notes</h3>
+   ${notes.length?`<label>Choose a note <select id="ls-pick">${notes.map(x=>`<option value="${x.id}" ${x.id===nid?'selected':''}>${esc(x.subject||'Subject')} · ${esc(x.cls||'Class')} · Week ${esc(x.week)} · ${esc(x.sub||x.strand||'Lesson')}</option>`).join('')}</select></label>`:'<p class="lesson-hint">No saved lesson notes yet. Create your first note above.</p>'}
+   ${n?`<div class="lesson-actions"><button id="ls-word">Download Word</button><button id="ls-print">Print / Save PDF</button><button id="ls-delete" class="lesson-danger">Delete note</button></div>
+   <div class="lesson-edit"><h3>3. Review and edit the generated note</h3>
+    <div class="lesson-grid">
+     <label>Strand <input data-k="strand" value="${escv(n.strand)}"></label>
+     <label>Sub-strand <input data-k="sub" value="${escv(n.sub)}"></label>
+     <label>Content standard <input data-k="cs" value="${escv(n.cs)}"></label>
+     <label>Performance indicator <input data-k="perf" value="${escv(n.perf)}"></label>
+    </div>
+    <label>Phase 1 – Starter <textarea data-k="starter" rows="5">${escv(n.starter)}</textarea></label>
+    <label>Phase 2 – Main teaching and learning activities <textarea data-k="main" rows="18">${escv(n.main)}</textarea></label>
+    <label>Phase 3 – Reflection and assessment <textarea data-k="reflect" rows="7">${escv(n.reflect)}</textarea></label>
+    <details><summary>More lesson-note settings</summary>
+     ${[['size','Class size'],['comp','Core competencies'],['ref','Reference'],['keys','Keywords'],['res','Resources']].map(([k,l])=>`<label>${l}<textarea data-k="${k}" rows="2">${escv(n[k])}</textarea></label>`).join('')}
+    </details>
+   </div>`:''}
+  </div>
+  <details class="lesson-panel"><summary>Import an existing scheme of work (optional)</summary>
+   <p>Use this only if you already have a scheme saved as CSV. It is no longer required to create a lesson note.</p>
+   <button id="ls-template">Download blank CSV template</button>
+   <input id="ls-csv" type="file" accept=".csv" aria-label="Import scheme of work">
+  </details>
+ </section>
+ <div id="print"></div>`;
+ const add=list=>{D.notes.push(...list);nid=list[0].id;save();draw()};
+ const field=id=>document.getElementById(id)?.value?.trim()||'';
+ $('#ls-generate').onclick=()=>{
+  const subject=field('ls-subject'),topic=field('ls-topic'),cls=field('ls-class');
+  if(!subject||!topic){alert('Please enter the subject and topic.');return}
+  const week=field('ls-week')||'1',ending=field('ls-ending'),day=field('ls-day'),duration=field('ls-duration'),indicator=field('ls-indicator'),resources=field('ls-resources')||'chalkboard, textbooks, charts and locally available materials';
+  const x=newNote([week,subject,cls,topic,topic,'',indicator,resources]);
+  x.strand=topic; x.sub=topic; x.ending=ending; x.day=day; x.duration=duration; x.res=resources;
+  x.perf=indicator?`Learners will be able to ${indicator.charAt(0).toLowerCase()+indicator.slice(1).replace(/[.]$/,'')}.`:`Learners will be able to explain the meaning of ${topic}, give examples and apply the knowledge in familiar situations.`;
+  Object.assign(x,detail(x));
+  x.main=`${topic}\n\nLESSON DEVELOPMENT\n\nA. Introduction and explanation\nIntroduce ${topic} using familiar examples. Explain the meaning of the topic and important terms in simple language. Write the key terms on the board and guide learners to explain them in their own words.\n\nB. Detailed teaching points\n1. Meaning: Explain what ${topic} means and clarify the important ideas.\n2. Main features or parts: Describe the important features, parts or steps related to the topic.\n3. Uses and importance: Explain why the topic is useful and connect it to home, school and community situations.\n4. Examples: Work through at least two examples. Demonstrate each step clearly and check understanding after each example.\n\nC. Teacher demonstration\nUse ${resources} to demonstrate the main concept. Think aloud while demonstrating, invite learners to suggest the next step and correct misconceptions immediately.\n\nD. Guided practice\nWork through a new example with the class. Ask short questions at each stage and allow learners to explain their answers.\n\nE. Learner activities\nActivity 1 – Individual: Learners write or explain the meaning of ${topic} and give one example.\nActivity 2 – Pair work: Learners discuss two examples and compare their answers.\nActivity 3 – Group work: Groups complete a practical or written task based on the topic and present their findings.\n\nF. Assessment\n1. Define or explain ${topic}.\n2. State two important features, parts or steps.\n3. Give two examples.\n4. Explain one use or importance of the topic.\n5. Apply what you have learnt to a new situation.\n\nTeacher checks responses, gives feedback and supports learners who need help.\n\nNOTE: Add topic-specific facts, worked solutions and examples in this section before final printing.`;
+  x.starter=`1. Welcome learners and organise the class.\n2. Review the previous lesson with two short oral questions.\n3. Display or mention a familiar situation related to ${topic}.\n4. Ask learners what they already know about the topic.\n5. Introduce the lesson topic, share the learning objective and explain what learners are expected to achieve.`;
+  x.reflect=`PHASE 3 – REFLECTION AND PLENARY\n1. Invite learners to summarise the main ideas learnt about ${topic}.\n2. Ask learners to mention one new thing they have learnt.\n3. Correct misunderstandings and reinforce the key points.\n\nASSESSMENT QUESTIONS\n1. What is ${topic}?\n2. State two important points about the topic.\n3. Give two examples related to the topic.\n4. Explain one importance or use of the topic.\n5. Describe how you would apply what you have learnt.\n\nHOMEWORK\nWrite a short explanation of ${topic} and provide three relevant examples.\n\nTEACHER REFLECTION\nWere the lesson objectives achieved? ____________________\nLearners who need support: ____________________\nWhat should be improved in the next lesson? ____________________`;
+  D.notes.push(x);nid=x.id;save();draw();
+ };
+ if(n){
+  $('#ls-pick').onchange=e=>{nid=e.target.value;draw()};
+  $('#m').querySelectorAll('[data-k]').forEach(el=>el.oninput=()=>{n[el.dataset.k]=el.value;save()});
+  $('#ls-word').onclick=()=>give(docx([n]),`Lesson note ${n.subject} ${n.cls} Week ${n.week}.docx`.replace(/[\/\\:]/g,' '));
+  $('#ls-print').onclick=()=>{$('#print').innerHTML=sheet(n);print()};
+  $('#ls-delete').onclick=()=>{if(confirm('Delete this lesson note?')){D.notes=D.notes.filter(x=>x.id!==nid);nid='';save();draw()}};
+ }
+ $('#ls-template').onclick=()=>give(new Blob(['Week,Subject,Class,Strand,Sub strand,Content standard,Indicator,Resources\n'],{type:'text/csv'}),'scheme.csv');
+ $('#ls-csv').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const all=csv(await f.text()),head=(all.shift()||[]).map(h=>h.toLowerCase().replace(/[^a-z]/g,''));if(head.join()!==HEADS.join())return alert('The first row must match the CSV template.');if(!all.length)return alert('The file has no lesson rows.');add(all.map(newNote));alert(all.length+' lesson notes imported.')}catch(err){alert('Could not read this CSV file. Please check the template.')}};
+};
+document.head.insertAdjacentHTML('beforeend',`<style>
+.lesson-simple{max-width:900px;margin:auto;color:#17243a}.lesson-intro{padding:18px 4px 12px}.lesson-kicker{font-size:11px;letter-spacing:2px;font-weight:800;color:#8b6412}.lesson-intro h2{font-size:25px;margin:6px 0;color:#0b2a5b}.lesson-intro p,.lesson-hint{color:#5c6b82;font-size:13px;line-height:1.5}.lesson-panel{background:#fff;border:1px solid #d5deee;border-radius:15px;padding:16px;margin:0 0 14px;box-shadow:0 3px 12px #0b2a5b0d}.lesson-panel h3,.lesson-edit h3{font-size:16px;color:#0b2a5b;margin:0 0 13px}.lesson-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lesson-simple label{display:block;font-size:12px;font-weight:700;color:#34435a;margin:9px 0}.lesson-simple input,.lesson-simple select,.lesson-simple textarea{display:block;width:100%;margin-top:5px;padding:11px;border:1px solid #bdc9da;border-radius:9px;background:#fff;color:#17243a;font:inherit;font-size:14px;box-sizing:border-box}.lesson-simple textarea{line-height:1.5;resize:vertical}.lesson-full{margin-top:10px!important}.lesson-primary{width:100%;margin-top:13px;padding:13px;background:#0b2a5b;color:white;font-weight:800;border-radius:10px}.lesson-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.lesson-actions button,.lesson-panel button{padding:10px 13px;border-radius:9px}.lesson-danger{background:#fff;color:#a3001b;border:1px solid #a3001b}.lesson-edit{border-top:1px solid #e2e8f0;margin-top:12px;padding-top:14px}.lesson-edit details{margin-top:12px;padding:10px;background:#f5f7fb;border-radius:9px}.lesson-edit summary,.lesson-panel summary{font-weight:800;color:#0b2a5b;cursor:pointer}.lesson-panel>summary{font-weight:800;color:#0b2a5b;cursor:pointer}.lesson-simple button{cursor:pointer}@media(max-width:520px){.lesson-grid{grid-template-columns:1fr}.lesson-intro h2{font-size:22px}}
+</style>`);
